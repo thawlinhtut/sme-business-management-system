@@ -10,6 +10,7 @@ from modules.orders import render_orders
 from modules.invoices import render_invoices
 from modules.finance import render_finance
 from modules.raw_materials import render_raw_materials
+from modules.finished_products import render_finished_products
 
 
 # ==========================
@@ -66,7 +67,7 @@ page = st.sidebar.radio(
 )
 
 st.sidebar.divider()
-st.sidebar.caption("Version 0.5.0")
+st.sidebar.caption("Version 0.6.0")
 st.sidebar.caption("Development — Demo Data")
 
 
@@ -287,6 +288,7 @@ if page == "Dashboard":
         )
 
     else:
+
         st.info("No pending deliveries.")
 
     # ==========================
@@ -364,8 +366,7 @@ elif page == "Raw Materials":
 
 elif page == "Finished Products":
 
-    st.title("Finished Product Inventory")
-    st.info("Finished product management — coming next.")
+    render_finished_products()
 
 
 # ==========================
