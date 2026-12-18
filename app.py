@@ -6,7 +6,12 @@ import plotly.express as px
 from datetime import date
 from database import get_connection, init_db
 from manufacturing import init_manufacturing_db
+from modules.orders import render_orders
 
+
+# ==========================
+# APPLICATION CONFIGURATION
+# ==========================
 
 st.set_page_config(
     page_title="SME Business Management System",
@@ -17,6 +22,10 @@ st.set_page_config(
 init_db()
 init_manufacturing_db()
 
+
+# ==========================
+# HELPER FUNCTIONS
+# ==========================
 
 def query(sql, params=()):
     conn = get_connection()
@@ -33,7 +42,10 @@ def money(amount):
     return f"${amount / 100:,.2f}"
 
 
-# Sidebar navigation
+# ==========================
+# SIDEBAR NAVIGATION
+# ==========================
+
 st.sidebar.title("SME Management")
 st.sidebar.caption("Business & Manufacturing System")
 
@@ -51,7 +63,7 @@ page = st.sidebar.radio(
 )
 
 st.sidebar.divider()
-st.sidebar.caption("Version 0.1.0")
+st.sidebar.caption("Version 0.2.0")
 st.sidebar.caption("Development — Demo Data")
 
 
@@ -62,6 +74,7 @@ st.sidebar.caption("Development — Demo Data")
 if page == "Dashboard":
 
     st.title("Business Overview")
+
     st.caption(
         f"Management Dashboard | "
         f"{date.today():%d %B %Y}"
@@ -96,7 +109,10 @@ if page == "Dashboard":
 
     net_cash_flow = collected - paid_expenses
 
-    # Financial overview
+    # ==========================
+    # FINANCIAL OVERVIEW
+    # ==========================
+
     st.subheader("Financial Overview")
 
     col1, col2, col3 = st.columns(3)
@@ -139,10 +155,14 @@ if page == "Dashboard":
 
     st.divider()
 
-    # Financial and operational charts
+    # ==========================
+    # FINANCIAL AND OPERATIONAL CHARTS
+    # ==========================
+
     left, right = st.columns(2)
 
     with left:
+
         st.subheader("Cash Collection & Spending")
 
         financial_data = pd.DataFrame({
@@ -173,6 +193,7 @@ if page == "Dashboard":
         )
 
     with right:
+
         st.subheader("Order Status")
 
         status_data = (
@@ -193,7 +214,10 @@ if page == "Dashboard":
             use_container_width=True
         )
 
-    # Expense breakdown
+    # ==========================
+    # EXPENSE BREAKDOWN
+    # ==========================
+
     st.subheader("Expense Breakdown")
 
     expense_data = (
@@ -225,7 +249,10 @@ if page == "Dashboard":
 
     st.divider()
 
-    # Upcoming deliveries
+    # ==========================
+    # UPCOMING DELIVERIES
+    # ==========================
+
     st.subheader("Upcoming Deliveries")
 
     deliveries = query("""
@@ -259,7 +286,10 @@ if page == "Dashboard":
     else:
         st.info("No pending deliveries.")
 
-    # Raw material alerts
+    # ==========================
+    # RAW MATERIAL ALERTS
+    # ==========================
+
     st.subheader("Raw Material Alerts")
 
     low_stock = materials[
@@ -268,11 +298,13 @@ if page == "Dashboard":
     ]
 
     if low_stock.empty:
+
         st.success(
             "All raw materials are above minimum stock."
         )
 
     else:
+
         for _, material in low_stock.iterrows():
 
             st.warning(
@@ -288,14 +320,17 @@ if page == "Dashboard":
 
 
 # ==========================
-# OTHER MODULES
+# ORDER MANAGEMENT
 # ==========================
 
 elif page == "Orders":
 
-    st.title("Order Management")
-    st.info("Order management module — coming next.")
+    render_orders()
 
+
+# ==========================
+# INVOICES AND PAYMENTS
+# ==========================
 
 elif page == "Invoices & Payments":
 
@@ -303,11 +338,19 @@ elif page == "Invoices & Payments":
     st.info("Invoice management module — coming next.")
 
 
+# ==========================
+# FINANCIAL MANAGEMENT
+# ==========================
+
 elif page == "Finance":
 
     st.title("Financial Management")
     st.info("Financial management module — coming next.")
 
+
+# ==========================
+# RAW MATERIAL INVENTORY
+# ==========================
 
 elif page == "Raw Materials":
 
@@ -315,11 +358,19 @@ elif page == "Raw Materials":
     st.info("Raw material management — coming next.")
 
 
+# ==========================
+# FINISHED PRODUCT INVENTORY
+# ==========================
+
 elif page == "Finished Products":
 
     st.title("Finished Product Inventory")
     st.info("Finished product management — coming next.")
 
+
+# ==========================
+# MANUFACTURING
+# ==========================
 
 elif page == "Manufacturing":
 
