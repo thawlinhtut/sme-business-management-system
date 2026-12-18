@@ -6,12 +6,16 @@ import plotly.express as px
 from datetime import date
 from database import get_connection, init_db
 from manufacturing import init_manufacturing_db
+
 from modules.orders import render_orders
 from modules.invoices import render_invoices
 from modules.finance import render_finance
 from modules.raw_materials import render_raw_materials
 from modules.finished_products import render_finished_products
 from modules.production import render_production
+from modules.settings import render_settings
+
+from backup_manager import create_daily_backup
 
 
 # ==========================
@@ -24,8 +28,28 @@ st.set_page_config(
     layout="wide"
 )
 
+
+# ==========================
+# DATABASE INITIALIZATION
+# ==========================
+
 init_db()
 init_manufacturing_db()
+
+
+# ==========================
+# AUTOMATIC DATABASE BACKUP
+# ==========================
+
+try:
+
+    daily_backup = create_daily_backup()
+
+except Exception as error:
+
+    st.sidebar.warning(
+        f"Automatic backup failed: {error}"
+    )
 
 
 # ==========================
@@ -33,17 +57,22 @@ init_manufacturing_db()
 # ==========================
 
 def query(sql, params=()):
+
     conn = get_connection()
 
     try:
+
         return pd.read_sql_query(
             sql, conn, params=params
         )
+
     finally:
+
         conn.close()
 
 
 def money(amount):
+
     return f"${amount / 100:,.2f}"
 
 
@@ -52,7 +81,10 @@ def money(amount):
 # ==========================
 
 st.sidebar.title("SME Management")
-st.sidebar.caption("Business & Manufacturing System")
+
+st.sidebar.caption(
+    "Business & Manufacturing System"
+)
 
 page = st.sidebar.radio(
     "Navigation",
@@ -63,12 +95,15 @@ page = st.sidebar.radio(
         "Finance",
         "Raw Materials",
         "Finished Products",
-        "Manufacturing"
+        "Manufacturing",
+        "Settings"
     ]
 )
 
 st.sidebar.divider()
-st.sidebar.caption("Version 0.7.0")
+
+st.sidebar.caption("Version 0.8.0")
+
 st.sidebar.caption("Development — Demo Data")
 
 
@@ -102,7 +137,9 @@ if page == "Dashboard":
     """)
 
     revenue = invoices["invoice_amount"].sum()
+
     collected = invoices["paid_amount"].sum()
+
     outstanding = invoices["outstanding_amount"].sum()
 
     total_expenses = expenses["amount"].sum()
@@ -168,7 +205,9 @@ if page == "Dashboard":
 
     with left:
 
-        st.subheader("Cash Collection & Spending")
+        st.subheader(
+            "Cash Collection & Spending"
+        )
 
         financial_data = pd.DataFrame({
             "Category": [
@@ -187,10 +226,14 @@ if page == "Dashboard":
             y="Amount",
             color="Category",
             text_auto=".2s",
-            labels={"Amount": "Amount (USD)"}
+            labels={
+                "Amount": "Amount (USD)"
+            }
         )
 
-        fig.update_layout(showlegend=False)
+        fig.update_layout(
+            showlegend=False
+        )
 
         st.plotly_chart(
             fig,
@@ -245,7 +288,9 @@ if page == "Dashboard":
         }
     )
 
-    fig.update_layout(showlegend=False)
+    fig.update_layout(
+        showlegend=False
+    )
 
     st.plotly_chart(
         fig,
@@ -266,19 +311,26 @@ if page == "Dashboard":
             c.name AS customer,
             o.due_date,
             o.status
+
         FROM orders o
+
         JOIN customers c
             ON o.customer_id = c.customer_id
+
         WHERE o.status NOT IN (
-            'Delivered', 'Cancelled'
+            'Delivered',
+            'Cancelled'
         )
+
         ORDER BY o.due_date
     """)
 
     if not deliveries.empty:
 
         deliveries["days_remaining"] = (
-            pd.to_datetime(deliveries["due_date"])
+            pd.to_datetime(
+                deliveries["due_date"]
+            )
             - pd.Timestamp(date.today())
         ).dt.days
 
@@ -377,3 +429,12 @@ elif page == "Finished Products":
 elif page == "Manufacturing":
 
     render_production()
+
+
+# ==========================
+# SYSTEM SETTINGS
+# ==========================
+
+elif page == "Settings":
+
+    render_settings()
