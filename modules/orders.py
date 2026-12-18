@@ -186,7 +186,7 @@ def render_orders():
         st.dataframe(
             filtered,
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
             column_config={
                 "order_id": "Order ID",
                 "customer": "Customer",
@@ -397,7 +397,7 @@ def render_orders():
             st.dataframe(
                 details,
                 hide_index=True,
-                use_container_width=True
+                width="stretch"
             )
 
             st.divider()
@@ -421,6 +421,9 @@ def render_orders():
                     "Cancelled"
                 ]
 
+                if selected["status"] == "Ready":
+                    statuses.insert(-1, "Delivered")
+
                 st.write(
                     "Original deadline:",
                     selected["original_due_date"]
@@ -443,7 +446,21 @@ def render_orders():
                     key=f"deadline_{selected_id}"
                 )
 
-                if new_status == "Cancelled":
+                delivery_date = None
+                if new_status == "Delivered":
+                    delivery_date = st.date_input(
+                        "Actual Delivery Date",
+                        value=date.today(),
+                        min_value=date.fromisoformat(selected["order_date"]),
+                        max_value=date.today(),
+                        key=f"delivery_{selected_id}"
+                    )
+                    st.warning("Delivery will deduct finished product stock and lock this order.")
+                    confirmed = st.checkbox(
+                        "Confirm products have been delivered",
+                        key=f"delivered_{selected_id}"
+                    )
+                elif new_status == "Cancelled":
                     confirmed = st.checkbox(
                         "Confirm order cancellation",
                         key=f"cancel_{selected_id}"
@@ -469,20 +486,45 @@ def render_orders():
 
                         try:
 
-                            conn.execute("""
+                            conn.execute("BEGIN IMMEDIATE")
+                            current = conn.execute(
+                                "SELECT status, order_date FROM orders WHERE order_id = ?",
+                                (selected_id,)
+                            ).fetchone()
+                            if current is None or current["status"] != selected["status"]:
+                                raise ValueError("Order changed. Refresh and try again.")
+                            if new_status == "Delivered":
+                                if current["status"] != "Ready":
+                                    raise ValueError("Only ready orders can be delivered.")
+                                if not date.fromisoformat(current["order_date"]) <= delivery_date <= date.today():
+                                    raise ValueError("Invalid actual delivery date.")
+                                items = conn.execute("""
+                                    SELECT oi.product_id, p.name, SUM(oi.quantity) AS quantity
+                                    FROM order_items oi
+                                    JOIN products p ON p.product_id = oi.product_id
+                                    WHERE oi.order_id = ?
+                                    GROUP BY oi.product_id, p.name
+                                """, (selected_id,)).fetchall()
+                                if not items:
+                                    raise ValueError("Order has no products.")
+                                for item in items:
+                                    result = conn.execute("""
+                                        UPDATE inventory
+                                        SET stock_quantity = stock_quantity - ?,
+                                            last_updated = CURRENT_TIMESTAMP
+                                        WHERE product_id = ? AND stock_quantity >= ?
+                                    """, (item["quantity"], item["product_id"], item["quantity"]))
+                                    if result.rowcount != 1:
+                                        raise ValueError(f"Insufficient finished stock: {item['name']} (required: {item['quantity']})")
+                            result = conn.execute("""
                                 UPDATE orders
-                                SET status = ?,
-                                    due_date = ?
-                                WHERE order_id = ?
-                                AND status NOT IN (
-                                    'Delivered',
-                                    'Cancelled'
-                                )
-                            """, (
-                                new_status,
-                                new_due_date.isoformat(),
-                                selected_id
-                            ))
+                                SET status = ?, due_date = ?, delivery_date = ?
+                                WHERE order_id = ? AND status NOT IN ('Delivered', 'Cancelled')
+                            """, (new_status, new_due_date.isoformat(),
+                                  delivery_date.isoformat() if delivery_date else None,
+                                  selected_id))
+                            if result.rowcount != 1:
+                                raise ValueError("Order could not be updated.")
 
                             conn.commit()
 

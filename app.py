@@ -7,6 +7,7 @@ from datetime import date
 from database import get_connection, init_db
 from manufacturing import init_manufacturing_db
 from modules.orders import render_orders
+from modules.invoices import render_invoices
 
 
 # ==========================
@@ -63,7 +64,7 @@ page = st.sidebar.radio(
 )
 
 st.sidebar.divider()
-st.sidebar.caption("Version 0.2.0")
+st.sidebar.caption("Version 0.3.0")
 st.sidebar.caption("Development — Demo Data")
 
 
@@ -189,7 +190,7 @@ if page == "Dashboard":
 
         st.plotly_chart(
             fig,
-            use_container_width=True
+            width="stretch"
         )
 
     with right:
@@ -211,7 +212,7 @@ if page == "Dashboard":
 
         st.plotly_chart(
             fig,
-            use_container_width=True
+            width="stretch"
         )
 
     # ==========================
@@ -244,7 +245,7 @@ if page == "Dashboard":
 
     st.plotly_chart(
         fig,
-        use_container_width=True
+        width="stretch"
     )
 
     st.divider()
@@ -279,7 +280,7 @@ if page == "Dashboard":
 
         st.dataframe(
             deliveries,
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -334,8 +335,7 @@ elif page == "Orders":
 
 elif page == "Invoices & Payments":
 
-    st.title("Invoices & Payments")
-    st.info("Invoice management module — coming next.")
+    render_invoices()
 
 
 # ==========================
