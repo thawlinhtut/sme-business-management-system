@@ -11,6 +11,7 @@ from modules.invoices import render_invoices
 from modules.finance import render_finance
 from modules.raw_materials import render_raw_materials
 from modules.finished_products import render_finished_products
+from modules.production import render_production
 
 
 # ==========================
@@ -67,7 +68,7 @@ page = st.sidebar.radio(
 )
 
 st.sidebar.divider()
-st.sidebar.caption("Version 0.6.0")
+st.sidebar.caption("Version 0.7.0")
 st.sidebar.caption("Development — Demo Data")
 
 
@@ -370,10 +371,9 @@ elif page == "Finished Products":
 
 
 # ==========================
-# MANUFACTURING
+# MANUFACTURING & PRODUCTION
 # ==========================
 
 elif page == "Manufacturing":
 
-    st.title("Manufacturing & Production")
-    st.info("Production management module — coming next.")
+    render_production()
