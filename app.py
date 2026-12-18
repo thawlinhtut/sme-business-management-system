@@ -8,6 +8,7 @@ from database import get_connection, init_db
 from manufacturing import init_manufacturing_db
 from modules.orders import render_orders
 from modules.invoices import render_invoices
+from modules.finance import render_finance
 
 
 # ==========================
@@ -64,7 +65,7 @@ page = st.sidebar.radio(
 )
 
 st.sidebar.divider()
-st.sidebar.caption("Version 0.3.0")
+st.sidebar.caption("Version 0.4.0")
 st.sidebar.caption("Development — Demo Data")
 
 
@@ -344,8 +345,7 @@ elif page == "Invoices & Payments":
 
 elif page == "Finance":
 
-    st.title("Financial Management")
-    st.info("Financial management module — coming next.")
+    render_finance()
 
 
 # ==========================
